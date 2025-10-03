@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:docling": "tsx scripts/test-docling.ts"
   },
   "dependencies": {
     "@davidkric/pdf-components": "file:../costum_packages/davidkric-pdf-components-v0.0.2.tgz",
