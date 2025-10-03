@@ -91,6 +91,64 @@ without CORS issues.
 - `/workspace/viewer` - Main PDF viewer with annotation capabilities
 - `/render-comparison` - Visual comparison of SINGLE_CANVAS vs MULTI_CANVAS
 - `/test-sizing` - Testing page for library defaults
+- `/api/docling` - Server endpoint that proxies PDF files to a Docling Serve instance and returns parsed text grouped by pages and sections
+
+## Docling Serve Integration
+
+The backend exposes a helper endpoint that forwards uploaded PDFs to a running
+[Docling Serve](https://github.com/docling-project/docling-serve) instance.
+Docling converts the file and returns structured text that we expose in a
+Next.js friendly shape.
+
+### Requirements
+
+1. Start Docling Serve locally (see the Docling documentation for other
+   deployment options):
+
+   ```bash
+   pip install "docling-serve"
+   docling-serve run
+   ```
+
+   By default Docling listens on `http://127.0.0.1:5001`.
+
+2. Optionally set the `DOCLING_SERVE_URL` environment variable if Docling is
+   reachable on a different host/port. Otherwise the default above is used.
+
+### Upload API
+
+Send a `multipart/form-data` `POST` request to `/api/docling` with the PDF in
+the `file` field. Optional form fields:
+
+- `baseUrl` – Override the Docling base URL for a single request.
+- `toFormats` – Comma-separated list or JSON array of Docling output formats
+  (defaults to `json,text`).
+- `options` – JSON string forwarded under Docling's `options` key (e.g. to
+  enable OCR or tweak backends).
+
+The response JSON includes three keys:
+
+- `pages` – Array of `{ pageNumber, text }` entries.
+- `sections` – Array of `{ id, title?, level?, text }` entries extracted from
+  Docling's structured JSON.
+- `raw` – The raw Docling payload for advanced inspection or debugging.
+
+### Sample Verification (Hebrew text)
+
+A sample file with Hebrew and English text lives at
+`public/sample-pdfs/docling-hebrew-sample.pdf`. With Docling Serve running you
+can verify the integration with:
+
+```bash
+curl -X POST \
+  -F "file=@public/sample-pdfs/docling-hebrew-sample.pdf" \
+  http://localhost:3000/api/docling | jq '.pages[0].text'
+```
+
+The returned string should include the Hebrew lines exactly as written in the
+PDF, demonstrating that Unicode text is preserved. If you work with scanned
+PDFs you may need to enable OCR by passing
+`-F 'options={"do_ocr": true, "ocr_lang": ["heb"]}'`.
 
 ## Enhanced PDF.js Worker Handling
 
